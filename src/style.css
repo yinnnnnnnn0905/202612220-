@@ -1,0 +1,839 @@
+:root {
+  font-family: "Noto Sans TC", system-ui, sans-serif;
+  color: #f7f8ff;
+  background: #080d20;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; user-select: none; }
+button { font: inherit; cursor: pointer; border: 0; }
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 50%, #1b2850, #080d20 70%);
+}
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+#scene.dragging { cursor: grabbing; }
+
+.topbar {
+  position: absolute;
+  z-index: 4;
+  top: 0; left: 0; right: 0;
+  height: 74px;
+  padding: 12px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(5, 10, 27, 0.9), transparent);
+  pointer-events: none;
+}
+.topbar > * { pointer-events: auto; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { font-size: 30px; }
+.brand b { display: block; font-size: 17px; letter-spacing: 1px; }
+.brand small { display: block; color: #9eadd5; font-size: 11px; }
+.top-actions { display: flex; gap: 8px; align-items: center; }
+
+.small-btn, .hud-btn {
+  background: rgba(24, 39, 77, 0.88);
+  border: 1px solid rgba(159, 185, 255, 0.28);
+  color: #eaf0ff;
+  border-radius: 12px;
+  padding: 8px 13px;
+  font-size: 12px;
+  transition: 0.16s;
+}
+.small-btn:hover, .hud-btn:hover { background: rgba(38, 60, 114, 0.95); border-color: #8bbaff; }
+.pill {
+  border-radius: 30px;
+  padding: 7px 13px;
+  background: rgba(73, 104, 176, 0.34);
+  border: 1px solid rgba(142, 174, 255, 0.35);
+  font-size: 12px;
+  color: #cbd8ff;
+}
+
+.panel {
+  position: absolute;
+  z-index: 3;
+  top: 86px;
+  left: 20px;
+  width: 288px;
+  max-height: calc(100vh - 158px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid rgba(163, 188, 255, 0.28);
+  border-radius: 19px;
+  background: rgba(9, 17, 42, 0.88);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 15px 50px #0006;
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  margin-bottom: 11px;
+}
+.tiny, .hint, .muted { font-size: 11px; color: #9eadd5; }
+
+.destination-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.destination-btn {
+  padding: 8px 8px;
+  text-align: left;
+  border-radius: 10px;
+  background: #17264a;
+  color: #dfe8ff;
+  border: 1px solid transparent;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: 0.15s;
+}
+.destination-btn:hover { background: #203463; }
+.destination-btn.active { border-color: #7db5ff; background: #243c70; }
+.destination-btn.completed { border-color: #4cba9c; background: #173b43; }
+.destination-btn .dest-left { display: flex; align-items: center; gap: 5px; }
+.destination-btn .done-check { color: #6ff0c0; font-size: 13px; font-weight: 900; }
+
+.flight-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: #121f40;
+}
+.flight-stats > div { flex: 1; min-width: 0; }
+.flight-stats small, .flight-stats b { display: block; }
+.flight-stats small { font-size: 10px; color: #9eadd5; }
+.flight-stats b { font-size: 12px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.primary-btn, .secondary-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 13px;
+  margin-top: 8px;
+  transition: 0.18s;
+}
+.primary-btn {
+  color: #101a35;
+  background: linear-gradient(135deg, #a8d8ff, #8eaaff);
+  box-shadow: 0 5px 18px #7caaff30;
+}
+.primary-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+.primary-btn:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+.secondary-btn {
+  color: #dce7ff;
+  background: #26375e;
+  border: 1px solid #496394;
+}
+.secondary-btn:hover:not(:disabled) { background: #304575; }
+.secondary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.hint { line-height: 1.55; margin: 10px 0 0; }
+
+/* 接近星球介紹面板（右側，不與左側導航重疊） */
+.approach-panel {
+  left: auto;
+  right: 20px;
+  top: 86px;
+  width: 310px;
+  border-color: rgba(125, 224, 255, 0.48);
+  background: rgba(11, 22, 52, 0.92);
+}
+.approach-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.approach-icon {
+  font-size: 40px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(35, 58, 108, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.approach-header h2 { margin: 2px 0 0; font-size: 22px; }
+.approach-intro {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #e3ecff;
+  margin: 8px 0 10px;
+}
+.approach-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.meta-tag {
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #17284f;
+  color: #9ed0ff;
+}
+
+.explore-panel { width: 280px; }
+.planet-title { display: flex; justify-content: space-between; align-items: center; }
+.planet-title small { font-size: 10px; color: #9eadd5; }
+.planet-title h2 { margin: 2px 0 10px; font-size: 24px; }
+.planet-emoji { font-size: 35px; }
+.progress-line { height: 8px; background: #27385e; border-radius: 20px; overflow: hidden; }
+.progress-line span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #69e0d0, #8cb5ff);
+  transition: width 0.25s;
+}
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #b8c8ee;
+  margin-top: 7px;
+}
+.task-note {
+  margin: 12px 0;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: #152447;
+  color: #d5e1ff;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.interaction-tip {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 82px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: rgba(11, 21, 48, 0.94);
+  border: 1px solid #8fbaff88;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: 0 5px 30px #0008;
+  white-space: nowrap;
+}
+.interaction-tip b { color: #a8d8ff; font-size: 15px; }
+
+.bottom-hud {
+  position: absolute;
+  z-index: 3;
+  bottom: 0; left: 0; right: 0;
+  min-height: 58px;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(0deg, rgba(5, 10, 27, 0.92), transparent);
+  font-size: 12px;
+  color: #aebde0;
+  pointer-events: none;
+}
+.bottom-hud > * { pointer-events: auto; }
+.hud-counter {
+  padding: 8px 13px;
+  border-radius: 30px;
+  background: #18294d;
+  border: 1px solid rgba(142, 174, 255, 0.25);
+  font-weight: 700;
+  color: #e5eeff;
+}
+
+.center-message {
+  position: absolute;
+  z-index: 6;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 19px;
+  font-weight: 900;
+  text-shadow: 0 3px 20px #000;
+  background: rgba(16, 27, 59, 0.92);
+  border: 1px solid rgba(142, 198, 255, 0.45);
+  padding: 11px 22px;
+  border-radius: 14px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.modal-layer {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 7, 20, 0.76);
+  backdrop-filter: blur(7px);
+}
+.modal-card {
+  position: relative;
+  width: min(540px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid #8caeff55;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #17274d, #0c1530);
+  box-shadow: 0 25px 90px #0009;
+}
+.modal-card h2 { margin: 4px 0 12px; font-size: 22px; }
+.modal-card p { line-height: 1.85; color: #d6e2fc; font-size: 14px; }
+.eyebrow { font-size: 10px; letter-spacing: 1.6px; color: #8ebcff; font-weight: 800; }
+.modal-emoji { font-size: 36px; margin-top: 4px; }
+.x-btn {
+  position: absolute;
+  right: 15px; top: 14px;
+  background: #26385f;
+  color: #dce8ff;
+  border-radius: 9px;
+  padding: 6px 10px;
+}
+
+.option-list { display: grid; gap: 9px; margin: 16px 0; }
+.option-btn {
+  padding: 12px 14px;
+  text-align: left;
+  color: #e8efff;
+  background: #1c2d55;
+  border: 1px solid #536b9d66;
+  border-radius: 12px;
+  line-height: 1.5;
+  transition: 0.14s;
+}
+.option-btn:hover:not(:disabled) { background: #24396b; }
+.option-btn.selected { border-color: #9bcaff; background: #2a477b; }
+.option-btn.correct { border-color: #5de0b1; background: #174b4b; }
+.option-btn.wrong { border-color: #ff9b9b; background: #552e48; }
+
+.feedback {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #17294b;
+  color: #d9e8ff;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 12px 0;
+}
+.feedback.good { background: #16443e; border: 1px solid #48c9a355; }
+.feedback.bad { background: #4a2c40; border: 1px solid #ff8c8c55; }
+
+.help-card { max-width: 580px; }
+.help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.help-grid > div { padding: 14px; border-radius: 13px; background: #1a2b50; }
+.help-grid p { font-size: 12px; margin-bottom: 0; line-height: 1.75; }
+
+.handbook {
+  left: auto;
+  right: 20px;
+  top: 86px;
+  width: 325px;
+  max-height: calc(100vh - 158px);
+  overflow-y: auto;
+  z-index: 5;
+}
+.handbook .panel-heading {
+  position: sticky;
+  top: -16px;
+  background: #0b1530;
+  padding: 10px 0;
+  z-index: 1;
+}
+.handbook-item {
+  padding: 11px;
+  margin: 8px 0;
+  background: #16264a;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.handbook-item b { display: block; margin-bottom: 3px; }
+.handbook-item small { color: #a7b8de; display: block; }
+.handbook-item.done { border: 1px solid #4cba9c; }
+.handbook-sun { border: 1px solid #ffbe5c66; background: #262238; }
+
+.hidden { display: none !important; }
+
+@media (max-width: 780px) {
+  .topbar { padding: 10px 12px; height: 64px; }
+  .brand b { font-size: 14px; }
+  .small-btn { padding: 7px 9px; font-size: 11px; }
+  .pill { display: none; }
+  .panel { top: 72px; left: 10px; width: calc(100% - 20px); max-height: 44vh; padding: 12px; }
+  .approach-panel { top: auto; bottom: 68px; left: 10px; right: 10px; width: auto; }
+  .destination-list { grid-template-columns: repeat(4, 1fr); }
+  .destination-btn { font-size: 11px; padding: 7px 6px; }
+  .explore-panel { width: calc(100% - 20px); }
+  .bottom-hud { padding: 8px 10px; }
+  .bottom-hud #bottom-tip { display: none; }
+  .handbook { left: 10px; right: 10px; top: 72px; width: auto; max-height: 70vh; }
+  .help-grid { grid-template-columns: 1fr; }
+}
+
+/* V6 視覺整合：保留原有太空風格，提升層次、閱讀與互動回饋。 */
+:root{--panel:#111d37;--accent:#7ce2eb;--line:#44617c;--muted:#b0c7e1;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+body{font-size:15px}
+.topbar{height:80px;background:linear-gradient(180deg,#071221e8,#07122100)}
+.brand b{font-size:19px;letter-spacing:1.4px}.brand small{color:#a6c7da;font-size:12px}
+.brand-icon{width:44px;height:44px;display:grid;place-items:center;background:#20374b;border:1px solid #5a9eb1;border-radius:14px;font-size:25px}
+.panel{top:89px;border-radius:17px;background:linear-gradient(155deg,#162943f2,#0b182eea);border:1px solid #58798c8c;box-shadow:0 12px 50px #02061080;scrollbar-width:thin}
+.panel-heading{font-size:16px}.tiny{color:#9fe9e2;font-size:12px;font-weight:700}
+.destination-btn{min-height:40px;font-size:13px;background:#1c3049;border:1px solid #375571}
+.destination-btn.active{background:#244a60;border-color:#7ce2eb;box-shadow:inset 3px 0 #7ce2eb}
+.destination-btn.completed{background:#183e3c;border-color:#4cba9c}
+.flight-stats{background:#0b1a2d;border:1px solid #314a64}.flight-stats b{white-space:normal;overflow:visible;line-height:1.4;font-size:13px}
+.primary-btn{color:#092132;background:linear-gradient(125deg,#a5f2e5,#80c9f4);font-size:14px;min-height:42px;box-shadow:0 5px 16px #63d7ee22}
+.secondary-btn{font-size:13px;min-height:39px}.hint{font-size:12px;color:#b9cbe1}
+button:focus-visible,input:focus-visible{outline:2px solid #b7fae8;outline-offset:3px}
+.sound-control{display:flex;gap:7px;align-items:center;border-radius:12px;background:#14253cdd;border:1px solid #365671;padding:3px 7px}
+.sound-control .small-btn{border:0;background:transparent;padding:6px 5px}
+.volume-label{display:flex;gap:6px;align-items:center;color:#d3e6f1;font-size:11px;white-space:nowrap}
+.volume-label input{width:74px;accent-color:#76e1dc;cursor:pointer}.volume-label output{min-width:32px;text-align:right}
+.approach-panel{width:320px;right:20px;left:auto;border-color:#70c6c9;background:linear-gradient(150deg,#173e50f4,#101e36f4)}
+.approach-icon{background:linear-gradient(145deg,#29495f,#173340);border:1px solid #63869b}
+.approach-intro{font-size:14px}.meta-tag{background:#162e42;color:#b6e2e4}
+.modal-layer{background:#050b17ae;backdrop-filter:blur(4px)}
+.modal-card{max-width:560px;background:linear-gradient(150deg,#1d334d,#101d34);border:1px solid #5d91a6;border-radius:24px;padding:28px;box-shadow:0 26px 80px #0009}
+.modal-card h2{font-size:24px;line-height:1.35}.modal-card p{font-size:15px;color:#e0eafa}
+.eyebrow{color:#a4e8e2;letter-spacing:.7px;font-size:12px}
+.menu-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 12px}
+.menu-stats span{display:flex;flex-direction:column;gap:3px;align-items:center;background:#10233b;border:1px solid #34586e;padding:12px 4px;border-radius:12px;color:#bcd9e6;font-size:12px}
+.menu-stats b{font-size:25px;color:#a2f4e4;font-variant-numeric:tabular-nums}
+.start-art{height:100px;position:relative;overflow:hidden;border-radius:14px;margin-bottom:16px;background:radial-gradient(ellipse at 60% 10%,#327b92,#172d49 55%,#112139);display:grid;place-items:center;border:1px solid #3f657c}
+.start-art span{font-size:56px;filter:drop-shadow(0 5px 12px #01091977);transform:rotate(-13deg)}
+.start-orbit{position:absolute;width:220px;height:72px;transform:rotate(-23deg);border:1px solid #9de3f28c;border-radius:50%}
+.start-orbit:before,.start-orbit:after{content:"";position:absolute;border-radius:50%;background:#efb36e;width:21px;height:21px;left:12%;top:10%;box-shadow:inset -4px -3px #a36b55}
+.start-orbit:after{left:auto;right:10%;top:60%;background:#71bfd9;width:14px;height:14px;box-shadow:inset -3px -2px #416998}
+.cockpit{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 10px #17364c38;z-index:1}
+.cockpit span{position:absolute;left:50%;bottom:115px;transform:translateX(-50%);color:#a2e9ee;font-size:12px;padding:6px 12px;border:1px solid #638f9b7a;border-radius:8px;background:#071b2c9d}
+.reticle{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);border:1px solid #a0f1eb88;border-radius:50%;display:grid;place-items:center}
+.reticle i{width:4px;height:4px;background:#a0f1eb;border-radius:50%}
+.landing-status{position:absolute;bottom:95px;left:50%;transform:translateX(-50%);width:min(380px,85vw);padding:14px 18px;border-radius:14px;border:1px solid #75c4d3;background:#112a3be8;color:#ddf7ff;z-index:5;text-align:center;box-shadow:0 8px 28px #0005}
+.landing-status b{font-size:15px}.landing-status .progress-line{margin-top:10px;background:#2c4059}
+#scene-transition{position:absolute;inset:0;background:#c0e6ec;opacity:0;pointer-events:none;z-index:6;transition:opacity .3s}
+#scene-transition.flash{opacity:.50;transition:opacity .05s}
+.bottom-hud{font-size:12px}.hud-counter{background:#193c49;color:#b6f4e7;border:1px solid #4a9fa0}
+.center-message{font-size:17px;max-width:90vw;white-space:normal;text-align:center}
+.option-btn{font-size:14px;min-height:45px}.feedback{font-size:14px}.task-note{font-size:13px}
+@media(max-width:780px){.topbar{height:72px;align-items:flex-start}.brand small{display:none}.brand-icon{width:33px;height:33px;font-size:19px}.brand b{font-size:14px}.top-actions{gap:4px;flex-wrap:wrap;justify-content:flex-end}.small-btn{font-size:10px;padding:6px}.sound-control{gap:2px;padding:2px}.volume-label{font-size:10px}.volume-label input{width:48px}.volume-label output{display:none}.panel{top:77px}.approach-panel{top:auto;bottom:68px;width:auto;left:10px;right:10px;max-height:38vh}.landing-status{bottom:80px}.destination-btn{font-size:11px;min-height:32px}.modal-card h2{font-size:20px}.modal-card{padding:20px}.cockpit span{bottom:82px}}
+
+/* V6.1：背景音樂獨立控制 */
+.music-control{border-color:#536e91}
+.music-control .small-btn[aria-pressed="false"],.sound-control .small-btn[aria-pressed="false"]{opacity:.65}
+@media(max-width:1000px){.top-actions{gap:4px}.volume-label input{width:55px}.volume-label output{display:none}}
+@media(max-width:780px){.topbar{height:auto;min-height:72px}.topbar .brand{flex-shrink:0}.sound-control{padding:2px;gap:2px}.volume-label input{width:44px}.volume-label{gap:3px}.topbar .top-actions{max-width:calc(100% - 100px)}}
+
+/* 最終太空任務：清楚的進度、通訊與授勳視覺。 */
+.final-title{padding:8px 10px;margin:0 0 9px;border:1px solid #7494c44d;background:#101f36;border-radius:10px;font-weight:700;font-size:13px;text-align:center;line-height:1.5}
+.final-event,.final-award{text-align:center}
+.final-eyebrow{letter-spacing:1.2px;font-size:12px;color:#9edfff;display:flex;align-items:center;justify-content:center;gap:8px}
+.signal-dot{width:8px;height:8px;border-radius:50%;background:#70e8c3;box-shadow:0 0 10px #70e8c3;animation:signal-pulse 1.5s ease-in-out infinite}
+@keyframes signal-pulse{50%{opacity:.45;box-shadow:0 0 20px #70e8c3}}
+.final-emblem{position:relative;display:grid;place-items:center;isolation:isolate;border-radius:50%;width:92px;height:92px;font-size:52px;margin:21px auto 14px;line-height:1;border:1px solid currentColor}
+.final-emblem::before,.final-emblem::after{content:"";position:absolute;inset:-8px;border:1px solid currentColor;border-radius:50%;opacity:.23;z-index:-1}
+.final-emblem::after{inset:8px;opacity:.36;background:radial-gradient(circle,currentColor 0%,transparent 70%);opacity:.12}
+.signal-emblem{color:#9edfff;background:#102a42;box-shadow:0 0 32px #5bbfff28}
+.award-emblem{color:var(--award-color);background:#16243a;box-shadow:0 0 30px color-mix(in srgb,var(--award-color) 28%,transparent);animation:award-enter .5s ease-out both}
+@keyframes award-enter{from{transform:scale(.78);opacity:0}to{transform:scale(1);opacity:1}}
+.final-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.final-stats>div{padding:13px 4px;background:#0c2036;border:1px solid #668fbb55;border-radius:12px}
+.final-stats strong,.final-stats span{display:block}
+.final-stats strong{font-size:21px;color:#bce6ff;font-variant-numeric:tabular-nums}
+.final-stats span{font-size:12px;color:#c0cfe5;margin-top:3px}
+.modal-card .final-rule{font-size:13px;color:#aabfdd}
+.final-steps{display:flex;gap:9px;margin:16px 0}
+.final-steps span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid #6689b7;color:#b4c9e4;background:#14243d;font-weight:750}
+.final-steps span.active{background:#9edfff;color:#11243a;border-color:#c8eeff}
+.final-steps span.answered{border-color:#77d9b3;color:#77d9b3;background:#153e40}
+.modal-card .award-label{font-size:13px;color:#c0cee2;margin:6px 0}
+.modal-card .award-title{font-size:clamp(25px,4.6vw,32px);font-weight:850;color:var(--award-color);margin-bottom:6px}
+.final-score{font-size:15px;color:#bfcee3;line-height:1.15}
+.final-score strong{font-size:40px;color:var(--award-color);font-variant-numeric:tabular-nums}
+.score-results{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.score-results span{font-size:12px;border-radius:7px;padding:5px 8px;background:#172a41;border:1px solid #8da8cd44}
+.score-results .right{color:#83ebc7;border-color:#83ebc755}
+.score-results .review{color:#ffd3a0;border-color:#ffd3a044}
+.award-scale{display:grid;gap:5px;margin:14px 0 18px;text-align:left}
+.award-scale>div{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#13263c;border:1px solid #698bb32a;color:#c1d0e6;font-size:13px}
+.award-scale>div.earned{border-color:var(--award-color);color:var(--award-color);background:#21334a}
+.award-scale .earned-tag{font-size:11px;font-weight:700}
+.handbook-item.handbook-award{border:1px solid var(--award-color);background:#20324a;color:var(--award-color)}
+.handbook-award small{line-height:1.6}
+@media(prefers-reduced-motion:reduce){.award-emblem,.signal-dot{animation:none}}
+@media(max-width:500px){.final-emblem{width:70px;height:70px;font-size:40px}.final-stats strong{font-size:18px}.award-scale>div{font-size:12px}}
+
+/* V8 — 任務控制台與學習介面 */
+:root{--hud-border:#628fac69;--hud-panel:#0c1e31ee;--hud-accent:#8ce5db}
+.brand-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#214d62,#14283e);border:1px solid #6b9aab66}
+.topbar{background:linear-gradient(180deg,#071725f0,transparent)}
+.panel{background:linear-gradient(145deg,#11263eee,#091929f0);border-color:var(--hud-border)}
+.flight-panel .panel-heading,.explore-panel .planet-title{border-bottom:1px solid #6192ac38;padding-bottom:11px}
+.destination-btn.completed{border-color:#58c5a86e}
+.radar-panel{position:absolute;z-index:3;right:20px;top:86px;width:245px;padding:12px;border:1px solid var(--hud-border);border-radius:16px;background:var(--hud-panel);box-shadow:0 15px 40px #0004}
+.radar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#d7f6f4;font-size:13px}
+.radar-heading .small-btn{padding:4px 8px;font-size:11px}
+#radar-map{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:11px;border:1px solid #537c9855}
+.radar-legend{display:flex;justify-content:space-between;gap:3px;color:#b8d2e3;font-size:10px;margin:8px 0}
+.radar-legend span:nth-child(2){color:#8ce5db}
+.radar-data{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-bottom:6px;color:#a9c6db;font-size:11px}
+.radar-data b{color:#c5f3ed;font-variant-numeric:tabular-nums}
+.radar-panel small{display:block;color:#95aabd;font-size:10px;line-height:1.3}
+.approach-panel{top:440px;max-height:calc(100vh - 505px);width:275px}
+body:has(#radar-content.hidden) .approach-panel{top:148px;max-height:calc(100vh - 218px)}
+body:has(#planet-approach-card:not(.hidden)) .radar-panel:has(#radar-content:not(.hidden)){width:213px}
+body:has(#planet-approach-card:not(.hidden)) .approach-panel{top:383px;max-height:calc(100vh - 448px)}
+.surface-profile{font-size:12px;color:#c4ddeb;padding:9px 10px;border-radius:9px;border:1px solid #41617c88;background:#0c2034;margin:8px 0 12px;line-height:1.6}
+.cockpit{box-shadow:inset 0 0 60px #071f39ad}
+.cockpit-frame{position:absolute;inset:0;border-left:16px solid #142b3bba;border-right:16px solid #142b3bba;border-top:8px solid #284c5d7a;clip-path:polygon(0 0,100% 0,100% 100%,86% 100%,94% 13%,6% 13%,14% 100%,0 100%)}
+.cockpit-compass{position:absolute;top:100px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;border:1px solid #68b4c477;background:#0b2033be;color:#b6eae8;border-radius:8px;padding:7px 18px;font-size:13px}
+.cockpit-compass span,.cockpit-dash span{position:static;transform:none;border:0;padding:0;background:none}
+.cockpit-compass b{font-variant-numeric:tabular-nums}
+.cockpit-dash{position:absolute;bottom:65px;left:50%;transform:translateX(-50%);width:min(540px,50vw);display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #72aabe8f;border-radius:19px 19px 9px 9px;background:linear-gradient(#16374ae8,#0b1b2bf5);padding:12px 14px;gap:10px;box-shadow:0 8px 30px #0008}
+.cockpit-dash>div{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;text-align:center}
+.cockpit-dash small{color:#a4c6d7;font-size:10px}
+.cockpit-dash b{font-size:27px;color:#9cf4e2;font-variant-numeric:tabular-nums;line-height:1.2}
+.dash-grid{height:21px;width:82%;background:repeating-linear-gradient(90deg,#68cfc444 0 2px,transparent 2px 13px);border-block:1px solid #8ce5db70}
+.dash-center{border-inline:1px solid #72aabe40}
+.dash-center span{font-size:10px;color:#b0dfe5}
+.fact-visual{display:block;width:100%;height:auto;aspect-ratio:760/250;object-fit:contain;border:1px solid #7398b650;border-radius:12px;background:#0e2035;margin:9px 0 4px}
+.diagram-caption{display:block;text-align:right;font-size:10px;color:#a4bdcf;margin:0 0 11px}
+.answer-review{margin-top:8px;border-top:1px solid #d1b7d14a;padding-top:7px;line-height:1.65}
+.answer-review summary,.handbook-fact summary{cursor:pointer;color:#bde7f0;font-weight:650}
+.handbook{width:min(530px,calc(100vw - 40px));max-height:calc(100vh - 158px)}
+.learning-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.learning-summary>div{background:#0a1b2c;border:1px solid #5b8da455;border-radius:10px;text-align:center;padding:11px 2px;display:grid;gap:3px}
+.learning-summary b{color:#9eeadf;font-size:22px;line-height:1.1}
+.learning-summary small{font-size:11px;color:#b8d7e6}
+.learning-summary .summary-note{grid-column:1/-1;color:#a6c1d3;line-height:1.6}
+.handbook-fact{margin-top:8px;padding:9px 10px;border-radius:8px;background:#0e273a;border:1px solid #42698165;font-size:12px;line-height:1.7}
+.handbook-fact p{color:#d3e0ef;margin:9px 0}
+.unread-fact{padding:4px 2px;opacity:.7}
+.time-counter{color:#b8d4e5;font-size:11px;white-space:nowrap}
+.tutorial-art{height:154px;display:grid;place-items:center;margin:14px 0 18px;border-radius:13px;background:radial-gradient(ellipse at 52% 20%,#2f5775,#0c1c30 74%);border:1px solid #52859d66}
+.tutorial-keys{display:flex;flex-direction:column;align-items:center;gap:5px}
+.tutorial-keys div{display:flex;gap:5px}
+.tutorial-keys kbd{display:grid;place-items:center;width:35px;height:35px;border:1px solid #92c5d5;background:#18384c;border-radius:7px;box-shadow:0 3px 0 #396377;color:#ccf4ef;font:700 18px monospace}
+.tutorial-route{display:flex;align-items:center;gap:10px;width:min(330px,90%);font-size:40px;color:#97e1dd}
+.tutorial-route i{height:1px;flex:1;border-top:2px dashed #83d9d0}
+.tutorial-dots{display:flex;justify-content:center;gap:6px;margin:16px 0}
+.tutorial-dots i{width:7px;height:7px;border-radius:5px;background:#688bac66}
+.tutorial-dots i.active{width:22px;background:#97e4dc}
+.pause-card{max-width:460px}
+.reset-btn{color:#ffbfbe;border-color:#d78d8d55}
+#help-modal{z-index:23}
+#pause-modal{z-index:20}
+#center-message.celebrate{color:#ffe2a1;border-color:#f6cf7b;animation:medal-pop .55s ease-out both}
+@keyframes medal-pop{from{opacity:0;transform:translateX(-50%) scale(.82)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@media(max-height:800px) and (min-width:781px){.radar-panel{width:202px}.approach-panel{top:356px;max-height:calc(100vh - 420px)}body:has(#planet-approach-card:not(.hidden)) .radar-panel{width:180px}body:has(#planet-approach-card:not(.hidden)) .approach-panel{top:343px;max-height:calc(100vh - 406px)}}
+@media(max-height:620px) and (min-width:781px){.radar-panel{width:170px}.approach-panel,body:has(#planet-approach-card:not(.hidden)) .approach-panel{top:82px;right:200px;max-height:calc(100vh - 150px)}}
+@media(max-width:780px){.radar-panel{top:78px;width:159px;right:9px;padding:7px}.radar-heading{font-size:11px}.radar-legend{font-size:8px}.radar-data{font-size:10px}.radar-panel small{font-size:8px}.approach-panel,body:has(#planet-approach-card:not(.hidden)) .approach-panel{top:auto;right:9px;left:auto;bottom:64px;max-height:36vh;width:min(290px,90vw)}body:has(#planet-approach-card:not(.hidden)) .radar-panel{width:159px}.handbook{width:auto;max-height:75vh}.time-counter{display:none}.cockpit-dash{bottom:58px;width:min(440px,74vw)}.cockpit-compass{top:82px}.cockpit-dash b{font-size:19px}.cockpit-dash small,.dash-center span{font-size:9px}.radar-data{display:none}}
+@media(prefers-reduced-motion:reduce){#center-message.celebrate{animation:none}}
+.certificate-preview{border:1px solid #7ba5c35e;border-radius:10px;background:#10283a;overflow:hidden;text-align:left;margin:12px 0;padding:8px 10px;color:#bfe8ee;font-size:13px}
+.certificate-preview summary{cursor:pointer;font-weight:700}
+.certificate-canvas{width:100%;margin-top:10px;display:block;border-radius:5px;aspect-ratio:3/2}
+@media(min-width:781px){body:has(#radar-content.hidden) .approach-panel{top:148px;max-height:calc(100vh - 218px);right:20px}}
+
+/* V9 HUD：左側收合導航、頂部單一設定按鈕、右側同寬垂直卡片。 */
+:root{
+  --hud-top:76px;
+  --hud-bottom:66px;
+  --hud-gutter:18px;
+  --hud-dock-width:clamp(196px,16vw,232px);
+}
+.topbar{height:68px;min-height:68px;align-items:center;padding:9px var(--hud-gutter);background:linear-gradient(180deg,#071725e6,transparent)}
+.brand-icon{width:39px;height:39px;font-size:23px;border-radius:12px}
+.brand b{font-size:17px;letter-spacing:.8px}
+.brand small{font-size:11px}
+.top-actions{position:relative;display:flex;align-items:center;justify-content:flex-end;max-width:none!important}
+.settings-toggle{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;min-height:36px;font-size:14px;font-weight:700;background:#142c43ee;border-color:#638eaa82}
+.settings-toggle>span:first-child{font-size:17px;line-height:1}
+.settings-chevron{font-size:17px;line-height:1;transition:transform .16s}
+.settings-toggle[aria-expanded="true"] .settings-chevron{transform:rotate(180deg)}
+.settings-toggle:disabled{opacity:.6;cursor:default}
+.settings-menu{position:absolute;top:calc(100% + 9px);right:0;width:min(282px,calc(100vw - 2 * var(--hud-gutter)));max-height:calc(100dvh - 92px);overflow-y:auto;z-index:11;border:1px solid #7197b091;background:linear-gradient(150deg,#182e43fa,#0c1c2efc);box-shadow:0 16px 46px #0008;border-radius:14px;padding:13px}
+.settings-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #597b9552;color:#e6f4f7;font-size:14px}
+.settings-close{padding:4px 7px;font-size:12px}
+.settings-audio{display:grid;gap:8px;padding:11px 0;border-bottom:1px solid #597b9552}
+.settings-audio-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:9px;align-items:center}
+.settings-audio-row .small-btn{min-height:34px;padding:5px 7px;white-space:nowrap;font-size:12px}
+.settings-audio-row .small-btn[aria-pressed="false"]{opacity:.62}
+.settings-audio-row .volume-label{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px}
+.settings-audio-row .volume-label input{width:100%;min-width:0}
+.settings-audio-row .volume-label output{display:block;width:32px;flex:0 0 32px;min-width:32px;color:#b6e6e2}
+.settings-actions{display:grid;gap:5px;margin-top:9px}
+.settings-action{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;padding:8px 10px;font-size:13px;font-weight:650;background:#163249;border-color:#45647b;min-height:35px}
+.settings-action kbd{font:10px system-ui,sans-serif;color:#8faec2;background:#10253a;border:1px solid #66869c60;border-radius:4px;padding:2px 5px}
+.nav-toggle{position:absolute;top:var(--hud-top);left:var(--hud-gutter);z-index:4;display:flex;flex-direction:column;align-items:center;gap:9px;padding:11px 8px;width:42px;background:linear-gradient(160deg,#193950f5,#0d2034f0);border:1px solid #658eab8a;border-radius:13px;color:#d9edf7;box-shadow:0 6px 24px #0005;transition:background .16s}
+.nav-toggle:hover,.nav-toggle[aria-expanded="true"]{background:linear-gradient(160deg,#2a5266,#18364a);border-color:#92dbdb}
+.nav-toggle-icon{font-size:20px;line-height:19px;color:#a0e9df}
+.nav-toggle-label{writing-mode:vertical-rl;text-orientation:upright;font-size:13px;font-weight:750;letter-spacing:1px}
+#flight-panel{top:var(--hud-top);left:calc(var(--hud-gutter) + 51px);width:min(276px,calc(100vw - 2 * var(--hud-gutter) - 51px));max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom));padding:13px;z-index:4}
+#flight-panel .panel-heading{font-size:15px}
+#flight-panel .destination-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+#flight-panel .destination-btn{font-size:12px;min-height:35px;padding:7px}
+#flight-panel .flight-stats{margin:11px 0 3px}
+#flight-panel .arrival-note{margin:10px 0 0;color:#a2e7dd;font-size:12px;line-height:1.6;border:1px solid #599c9659;border-radius:10px;background:#173a415e;padding:9px}
+.right-hud{position:absolute;right:var(--hud-gutter);top:var(--hud-top);z-index:3;width:var(--hud-dock-width);max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom));display:flex;flex-direction:column;gap:12px;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#557a8d66 transparent}
+#right-hud #radar-panel,#right-hud #planet-approach-card{position:relative;flex:0 0 auto;top:auto;bottom:auto;left:auto;right:auto;width:100%;min-width:0;max-height:none;margin:0;padding:11px;border-radius:15px;box-shadow:0 8px 25px #0004}
+#right-hud #radar-panel{background:linear-gradient(150deg,#122a40ef,#0b1b2deb)}
+#right-hud #planet-approach-card{background:linear-gradient(145deg,#153b4af4,#0d2338f1);border-color:#5da6a99c}
+#right-hud .radar-heading{font-size:13px;margin-bottom:7px}
+#right-hud .radar-heading .small-btn{padding:4px 7px;font-size:11px}
+#right-hud #radar-map{width:100%;max-width:186px;margin:0 auto}
+#right-hud .radar-legend{font-size:10px;gap:2px;margin:6px 0}
+#right-hud .radar-data{display:grid;grid-template-columns:auto 1fr;gap:2px 7px;margin:5px 0 6px;font-size:11px;line-height:1.3}
+#right-hud .radar-data b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#right-hud .radar-data span{color:#91afc2}
+#right-hud .radar-panel small{font-size:9px}
+#right-hud .approach-header{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+#right-hud .approach-icon{width:35px;height:35px;flex:0 0 35px;border-radius:10px;font-size:21px}
+#right-hud .approach-header h2{font-size:16px;line-height:1.3;margin:2px 0 0;overflow-wrap:anywhere}
+#right-hud .approach-header .eyebrow{font-size:10px;line-height:1.3;letter-spacing:0}
+#right-hud .approach-intro{font-size:12px;line-height:1.65;margin:6px 0 9px}
+#right-hud .approach-meta{display:flex;flex-wrap:wrap;gap:4px}
+#right-hud .meta-tag{font-size:10px;padding:4px 6px;line-height:1.25;max-width:100%;white-space:normal}
+#right-hud #approach-land-btn{min-height:36px;font-size:12px;padding:8px;margin-top:10px;line-height:1.4}
+.sun-near-btn{display:flex;width:100%;flex:0 0 auto;align-items:center;gap:9px;text-align:left;padding:10px;border:1px solid #c19b5a84;border-radius:13px;background:#352c24e8;color:#ffe5af;font-size:12px}
+.sun-near-btn:hover{background:#473829;border-color:#ffdc8f}
+.sun-near-btn .sun-near-icon{font-size:23px}
+.sun-near-btn>span:nth-child(2){flex:1;min-width:0}
+.sun-near-btn b,.sun-near-btn small{display:block}
+.sun-near-btn small{font-size:10px;font-weight:400;color:#d8c39f;margin-top:3px}
+.sun-near-btn>span:last-child{font-size:18px;color:#e0bc80}
+@media(max-height:720px){
+  #right-hud #radar-map{max-width:148px}
+  #right-hud #radar-panel,#right-hud #planet-approach-card{padding:9px}
+  #right-hud .radar-legend{font-size:9px}
+  #right-hud .radar-data{grid-template-columns:auto auto auto auto;font-size:10px;gap:2px 4px}
+  .right-hud{gap:9px}
+}
+@media(max-height:530px){
+  #right-hud #radar-map{max-width:102px}
+  #right-hud .radar-panel small,#right-hud .radar-legend{display:none}
+  #right-hud .approach-intro{font-size:11px}
+  #right-hud .radar-data{font-size:9px}
+}
+@media(max-width:780px){
+  :root{--hud-top:67px;--hud-gutter:10px;--hud-bottom:61px;--hud-dock-width:183px}
+  .topbar{height:59px;min-height:59px;padding:8px 11px}
+  .brand-icon{width:33px;height:33px;font-size:19px}
+  .brand b{font-size:15px}
+  .settings-toggle{font-size:12px;padding:8px 10px}
+  .nav-toggle{width:35px;padding:9px 5px;gap:6px}
+  .nav-toggle-label{font-size:12px}
+  #flight-panel{left:calc(var(--hud-gutter) + 43px);width:min(246px,calc(100vw - 2 * var(--hud-gutter) - 43px))}
+  #right-hud #radar-map{max-width:153px}
+  #right-hud .radar-legend{font-size:9px}
+  #right-hud .radar-panel small{display:none}
+  #right-hud .radar-data{display:grid;font-size:10px}
+  #right-hud #planet-approach-card,#right-hud #radar-panel{padding:9px}
+}
+@media(max-width:550px){
+  :root{--hud-dock-width:min(169px,calc(100vw - 68px))}
+  #game:has(#flight-panel:not(.hidden)) #right-hud{visibility:hidden;pointer-events:none}
+  #flight-panel{width:min(276px,calc(100vw - 2 * var(--hud-gutter) - 43px))}
+  #right-hud .approach-header h2{font-size:14px}
+  #right-hud .approach-intro{font-size:11px}
+  #right-hud .radar-legend{font-size:8px}
+  #right-hud .radar-data{grid-template-columns:auto 1fr}
+}
+
+/* V10 鎖定第一人稱與碰撞護盾視覺回饋 */
+#cockpit.shield-hit{box-shadow:inset 0 0 52px #158dffb0,inset 0 0 8px #9aeaffbb}
+#cockpit.shield-hit .reticle{border-color:#c2f1ff;box-shadow:0 0 18px #59bfff80}
+.ground-first-hud{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ground-reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border:1px solid #d1f4ffe0;border-radius:50%;box-shadow:0 0 7px #162536c0}
+.ground-reticle::after{content:"";position:absolute;width:3px;height:3px;left:50%;top:50%;transform:translate(-50%,-50%);background:#eaffff;border-radius:50%}
+.ground-first-hud span{position:absolute;left:50%;bottom:75px;transform:translateX(-50%);color:#ceeff5;background:#102235cc;border:1px solid #567f9590;padding:6px 10px;border-radius:8px;font-size:12px;white-space:nowrap}
+/* 靠近知識站時，讓 E 互動提示優先顯示，不與視角文字重疊。 */
+#game:has(#interaction-tip:not(.hidden)) #ground-first-hud span{display:none}
+
+/* V11：駕駛艙、比較面板、成就、畫質與具名證書。 */
+.quality-setting{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#b8d4e5;margin:12px 0}
+.quality-setting select,.name-field input{font:inherit;color:#e7f4ff;background:#0c2033;border:1px solid #557f9c;border-radius:8px;padding:8px;max-width:100%}
+.name-field{display:flex;flex-direction:column;gap:6px;text-align:left;margin:12px 0;color:#c0dce9;font-size:13px}
+.name-field input{width:100%}
+.dest-progress{display:flex;align-items:center;gap:6px;font-size:11px;font-variant-numeric:tabular-nums;color:#bbd4e4}
+.cockpit-frame{clip-path:none;border:0;background:linear-gradient(0deg,#071625b8,transparent 17%),linear-gradient(180deg,#071625ad,transparent 16%);box-shadow:inset 0 0 0 5px #708e9e40}
+.cockpit-strut{position:absolute;top:0;bottom:0;width:clamp(30px,8vw,120px);background:linear-gradient(100deg,#07141f,#273e4d 68%,#527f92 75%,#152e40 81%,#071624);box-shadow:inset 0 0 6px #93aabb44}
+.cockpit-strut.port{left:0;clip-path:polygon(0 0,40% 0,100% 100%,0 100%)}
+.cockpit-strut.starboard{right:0;transform:scaleX(-1);clip-path:polygon(0 0,40% 0,100% 100%,0 100%)}
+.cockpit-ceiling{position:absolute;top:0;left:18%;right:18%;height:17px;background:linear-gradient(#283d4e,#0c1d2a);border-bottom:1px solid #729baa77;border-radius:0 0 18px 18px}
+.cockpit-target{position:absolute;top:148px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;color:#b9f2ed;text-shadow:0 1px 3px #0009}
+.cockpit-target small{font-size:10px;letter-spacing:.12em}
+.cockpit-target b{font-size:16px}
+.cockpit-dash{background:linear-gradient(160deg,#203f50f5,#091725f9);box-shadow:0 8px 30px #000b,inset 0 2px #b3d8e33b;min-height:90px}
+.thrust-bars{position:relative;display:flex;width:92%;height:14px;gap:3px;overflow:hidden;--thrust:0%;background:linear-gradient(90deg,#72e1cd var(--thrust),#25495b var(--thrust))}
+.thrust-bars i{flex:1;border-right:3px solid #153040;height:100%}
+#cockpit-engine{font-size:13px;color:#a9e8de}
+.helmet-visor{position:absolute;inset:0;box-shadow:inset 0 0 40px #0b233f87;border:clamp(5px,1.4vw,18px) solid #162c3d65;border-radius:25% 25% 18% 18%}
+.handbook-item h3{font-size:15px;color:#d6eef4;margin:0 0 10px}
+.comparison-row{display:grid;grid-template-columns:49px minmax(45px,1fr) 94px;gap:8px;align-items:center;margin:9px 0;font-size:11px}
+.comparison-row b{margin:0}
+.comparison-row>span{text-align:right;font-variant-numeric:tabular-nums;color:#c6dbe9}
+.comparison-track{position:relative;background:#0c1b2b;border:1px solid #42647d50;height:10px;border-radius:3px;overflow:hidden}
+.comparison-track i{position:absolute;left:0;top:0;bottom:0;background:var(--planet);width:var(--bar);min-width:1px;border-radius:2px}
+.temperature-track::after{content:"";position:absolute;left:50%;height:100%;width:1px;background:#ecf4ff}
+.temperature-track i{left:50%;width:calc(var(--bar) / 2);background:#f9b376}
+.temperature-track i.cold{left:auto;right:50%;background:#75b9fa}
+.achievements{display:grid;grid-template-columns:1fr;gap:6px}
+.achievement{display:grid;grid-template-columns:25px 1fr auto;align-items:center;gap:7px;border:1px solid #4867805e;padding:7px 9px;border-radius:7px;color:#94a8bd;font-size:12px}
+.achievement.earned{background:#193a40;border-color:#5cb69a;color:#b0efce}
+.achievement>span:first-child{font-size:20px;text-align:center}
+.achievement b{margin-bottom:1px}
+.achievement>span:last-child{font-size:10px}
+.save-status{font-size:12px!important;color:#bce0d3!important;margin:8px 0!important}
+.final-event .signal-emblem{animation:signal-arrive .85s ease-out both}
+@keyframes signal-arrive{0%{opacity:0;transform:scale(.75)}100%{opacity:1;transform:scale(1)}}
+.final-award .award-emblem{position:relative}
+.final-award .award-emblem::before,.final-award .award-emblem::after{content:"";position:absolute;inset:-9px;border:1px solid var(--award-color);border-radius:50%;animation:award-waves 1.6s ease-out 2}
+.final-award .award-emblem::after{animation-delay:.32s}
+@keyframes award-waves{0%{opacity:.8;transform:scale(.85)}100%{opacity:0;transform:scale(1.6)}}
+@media(max-width:780px){.cockpit-target{top:119px}.cockpit-dash{min-height:70px;padding:8px 9px}.cockpit-strut{width:35px}.comparison-row{grid-template-columns:42px minmax(45px,1fr) 83px;gap:5px}}
+@media(prefers-reduced-motion:reduce){.final-event .signal-emblem,.final-award .award-emblem::before,.final-award .award-emblem::after{animation:none}}
+#flight-panel .destination-btn{gap:3px;white-space:nowrap}
+#flight-panel .dest-left{gap:3px}
+#flight-panel .dest-progress{gap:3px}
+
+/* V12 — 觸控操作與安全區；桌面仍沿用原始 HUD。 */
+#game{height:100vh;height:100dvh}
+#scene{touch-action:none;-webkit-tap-highlight-color:transparent}
+.view-toggle{display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:36px;font-weight:750;border-color:#638eaa82;background:#142c43ee}
+.view-toggle[aria-pressed="true"]{background:#245166;color:#c6f5ef;border-color:#7fcbd3}
+.view-toggle>span:first-child{font-size:18px}
+.touch-controls,.touch-hint{display:none}
+.touch-device .keyboard-hint{display:none!important}
+.touch-device .touch-hint{display:block}
+.touch-device .view-toggle,.touch-device .settings-toggle{min-height:44px;font-size:12px;padding:8px 10px}
+.touch-device .touch-controls{position:absolute;z-index:6;left:0;right:0;bottom:calc(53px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));pointer-events:none}
+.touch-device .joystick-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.touch-device .touch-joystick{position:relative;display:block;width:clamp(96px,24vw,152px);height:clamp(96px,24vw,152px);border:2px solid #91bee7a1;border-radius:50%;background:radial-gradient(circle,#203c5c8c 0%,#18354cb3 56%,#092139d5 100%);box-shadow:0 7px 24px #030e28a0,inset 0 0 0 6px #a0e0f411;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.touch-joystick::after{content:"";position:absolute;inset:22%;border:1px dashed #abcde65e;border-radius:50%;pointer-events:none}
+.touch-joystick.engaged{border-color:#a6f6eb;background:radial-gradient(circle,#236779a0,#132d47c7)}
+.joystick-arrow{position:absolute;color:#add3e7;font-size:13px;line-height:1;pointer-events:none}
+.joystick-arrow.up{top:8%;left:50%;transform:translateX(-50%)}
+.joystick-arrow.down{bottom:8%;left:50%;transform:translateX(-50%)}
+.joystick-arrow.left{left:8%;top:50%;transform:translateY(-50%)}
+.joystick-arrow.right{right:8%;top:50%;transform:translateY(-50%)}
+.touch-knob{position:absolute;top:50%;left:50%;width:43%;height:43%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #c5f5f1;background:radial-gradient(circle at 32% 28%,#c7fcf2,#6cb7c7 53%,#2d6886);box-shadow:0 3px 12px #001b32a0,inset 0 0 0 4px #d1fcf52a;pointer-events:none;z-index:1}
+.touch-label{font-size:11px;font-weight:700;color:#dfedf8;text-shadow:0 2px 4px #000;white-space:nowrap}
+.touch-actions{display:flex;align-items:flex-end;gap:10px;pointer-events:none;padding-bottom:16px}
+.touch-action{width:clamp(55px,14vw,74px);height:clamp(55px,14vw,74px);border-radius:50%;border:1.5px solid #b4e5f4a3;color:#f2fbff;background:radial-gradient(circle at 30% 20%,#355c7bea,#173a52f0);box-shadow:0 5px 20px #071528aa,inset 0 0 0 3px #b4e5f416;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:750;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-action span{font-size:24px;line-height:1;color:#a9f0e7}
+.touch-action:active:not(:disabled),.touch-action.engaged{background:#367b85;border-color:#c9fff6;transform:scale(.96)}
+.touch-action:disabled{opacity:.55;cursor:default}
+.read-action:not(:disabled){background:radial-gradient(circle at 30% 20%,#3a7a66,#1c4b51);border-color:#b4f7d7}
+.touch-device .bottom-hud{min-height:45px;padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:5px}
+.touch-device .bottom-hud #bottom-tip,.touch-device .time-counter{display:none}
+.touch-device .hud-btn,.touch-device .hud-counter{font-size:11px;margin:0;padding:9px 10px;min-height:36px}
+.touch-device .topbar{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));height:calc(56px + env(safe-area-inset-top,0px));min-height:0}
+.touch-device .brand-icon{width:30px;height:30px;font-size:18px}
+.touch-device .brand small{display:none}
+.touch-device .brand b{font-size:14px;white-space:nowrap;letter-spacing:0}
+.touch-device .brand{gap:5px}
+.touch-device .top-actions{gap:5px;flex-wrap:nowrap}
+.touch-device .nav-toggle{top:calc(62px + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));min-width:44px;width:44px}
+.touch-device #flight-panel{top:calc(62px + env(safe-area-inset-top,0px));left:calc(59px + env(safe-area-inset-left,0px));width:min(290px,calc(100vw - 70px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 124px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));touch-action:pan-y}
+.touch-device #flight-panel .destination-btn{min-height:44px}
+.touch-device .right-hud{top:calc(62px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));max-height:calc(100dvh - 220px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));width:clamp(165px,23vw,235px);touch-action:pan-y}
+.touch-device #right-hud #approach-land-btn,.touch-device #right-hud .radar-heading .small-btn{min-height:44px}
+.touch-device #right-hud .radar-heading{margin:0}
+.touch-device #right-hud #radar-content{margin-top:7px}
+.touch-device #explore-panel{top:calc(62px + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));width:min(265px,calc(100vw - 16px));max-height:calc(100dvh - 222px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:10px;touch-action:pan-y}
+.touch-device #explore-panel .planet-title{padding-bottom:3px}
+.touch-device #explore-panel .planet-title h2{margin:0;font-size:19px;line-height:1.2}
+.touch-device #explore-panel .planet-title small{font-size:10px}
+.touch-device #explore-panel .planet-emoji{font-size:25px}
+.touch-device #explore-panel .surface-profile{font-size:11px;margin:4px 0 5px;line-height:1.3}
+.touch-device #explore-panel .task-note{display:none}
+.touch-device #explore-panel .progress-caption{margin-top:4px}
+.touch-device #explore-panel .primary-btn,.touch-device #explore-panel .secondary-btn{min-height:44px;font-size:12px;padding:7px 9px;margin-top:5px}
+.touch-device #explore-panel .hint{font-size:11px;margin:5px 0 0}
+.touch-device .interaction-tip{bottom:calc(158px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px);white-space:normal;text-align:center;font-size:12px;padding:7px 11px;pointer-events:none}
+.touch-device .center-message{top:40%;max-width:70vw;font-size:13px;padding:8px 12px}
+.touch-device .cockpit-dash{bottom:calc(55px + env(safe-area-inset-bottom,0px));width:min(320px,42vw);min-height:58px;padding:6px;gap:4px}
+.touch-device .cockpit-dash b{font-size:18px}
+.touch-device .cockpit-dash small,.touch-device .dash-center span{font-size:9px}
+.touch-device .cockpit-dash .dash-center span{display:none}
+.touch-device .cockpit-compass{top:calc(64px + env(safe-area-inset-top,0px));font-size:11px;max-width:36vw;padding:5px 10px}
+.touch-device .cockpit-target{top:calc(100px + env(safe-area-inset-top,0px))}
+.touch-device .ground-first-hud>span{display:none}
+.touch-device .modal-layer{padding:calc(10px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.touch-device .modal-card{max-height:100%;max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:18px;overscroll-behavior:contain;touch-action:pan-y}
+.touch-device .modal-card h2{font-size:21px}
+.touch-device .modal-card p{font-size:14px}
+.touch-device .modal-card .option-btn,.touch-device .modal-card .primary-btn,.touch-device .modal-card .secondary-btn{min-height:44px}
+.touch-device .modal-card input,.touch-device .handbook input{font-size:16px;user-select:text}
+.touch-device .handbook{top:calc(62px + env(safe-area-inset-top,0px));max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));touch-action:pan-y}
+.touch-device .settings-menu{max-height:calc(100dvh - 75px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));touch-action:pan-y}
+.touch-device .mobile-help p{line-height:1.55;margin:7px 0}
+@media (orientation:portrait){
+  .touch-device #explore-panel{width:calc(100vw - 16px);max-height:30dvh}
+  .touch-device #explore-panel .planet-title{float:left;width:35%;border:none;margin-right:8px}
+  .touch-device #explore-panel .surface-profile{min-height:30px}
+  .touch-device #explore-panel .progress-line,.touch-device #explore-panel .progress-caption{clear:both}
+  .touch-device #explore-panel .primary-btn,.touch-device #explore-panel .secondary-btn{display:inline-block;width:calc(50% - 3px);vertical-align:top;min-height:44px}
+  .touch-device #explore-panel .hint{display:none}
+  .touch-device .right-hud{max-height:40dvh;width:min(195px,52vw)}
+  .touch-device .cockpit-compass{left:50%;top:calc(69px + env(safe-area-inset-top,0px))}
+  .touch-device .cockpit-target{top:calc(110px + env(safe-area-inset-top,0px));left:41%}
+  .touch-device .cockpit-dash{width:min(390px,90vw);bottom:calc(185px + env(safe-area-inset-bottom,0px));min-height:58px}
+  .touch-device .interaction-tip{bottom:calc(172px + env(safe-area-inset-bottom,0px))}
+  .touch-device .handbook{left:8px;right:8px;width:auto}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .touch-device .topbar{height:calc(48px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+  .touch-device .right-hud,.touch-device #explore-panel,.touch-device .nav-toggle,.touch-device #flight-panel,.touch-device .handbook{top:calc(52px + env(safe-area-inset-top,0px))}
+  .touch-device .touch-controls{bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+  .touch-device .touch-joystick{width:98px;height:98px}
+  .touch-device .touch-action{width:58px;height:58px}
+  .touch-device .right-hud{max-height:calc(100dvh - 161px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  .touch-device #explore-panel{width:min(250px,39vw);max-height:calc(100dvh - 165px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  .touch-device #explore-panel .surface-profile,.touch-device #explore-panel .hint{display:none}
+  .touch-device #explore-panel .primary-btn,.touch-device #explore-panel .secondary-btn{min-height:44px;width:calc(50% - 3px);display:inline-block;vertical-align:top}
+  .touch-device .cockpit-compass{top:calc(51px + env(safe-area-inset-top,0px))}
+  .touch-device .cockpit-target{top:calc(85px + env(safe-area-inset-top,0px))}
+  .touch-device .cockpit-dash{bottom:calc(46px + env(safe-area-inset-bottom,0px))}
+  .touch-device .interaction-tip{bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:50vw}
+  .touch-device .modal-card{padding:14px}
+  .touch-device .start-art{height:65px}
+}
+@media(max-width:360px){
+  .touch-device .brand b{font-size:12px}
+  .touch-device .brand-icon{display:none}
+  .touch-device .view-toggle,.touch-device .settings-toggle{padding:6px 8px}
+}
+.touch-device #right-hud #planet-approach-card{display:flex;flex-direction:column;order:-1}
+.touch-device #right-hud .approach-header{order:0}
+.touch-device #right-hud #approach-land-btn{order:1;margin:4px 0 8px}
+.touch-device #right-hud .approach-intro{order:2}
+.touch-device #right-hud .approach-meta{order:3}
