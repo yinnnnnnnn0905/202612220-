@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {planets} from "../src/planetData.js";
+import {comparisonRows,cleanExplorerName,achievementList,qualityProfiles} from "../src/expedition.js";
+const diameter=comparisonRows(planets,"diameter");
+assert.equal(diameter.length,8);assert.equal(diameter.find(p=>p.id==="jupiter").width,100);
+assert.equal(diameter.find(p=>p.id==="mercury").value,4879);
+const temperature=comparisonRows(planets,"temperature");
+assert.equal(temperature.find(p=>p.id==="venus").value,464);
+assert(temperature.find(p=>p.id==="neptune").value<0);
+assert.equal(comparisonRows(planets,"orbit").find(p=>p.id==="neptune").width,100);
+assert.equal(cleanExplorerName("  星際員\n  "),"星際員");assert.equal(Array.from(cleanExplorerName("星".repeat(30))).length,20);
+assert(achievementList({},planets,null).every(a=>!a.done));
+const progress=Object.fromEntries(planets.map(p=>[p.id,{quiz:true,facts:[0,1,2]}]));
+progress.sunDiscovered=true;
+assert(achievementList(progress,planets,{score:3}).every(a=>a.done));
+assert(achievementList(progress,planets,{score:2}).filter(a=>!a.done).length===1);
+assert.equal(qualityProfiles.low.shadows,false);assert(qualityProfiles.low.ratio<qualityProfiles.high.ratio);
+console.log("PASS planet comparison, achievements, certificate name, quality profiles");
