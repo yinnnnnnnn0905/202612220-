@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#10172f" />
+  <link rel="stylesheet" href="./src/style.css?v=12" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <title>宇宙小旅行：星際探險隊</title>
+</head>
+<body>
+  <div id="game">
+    <canvas id="scene"></canvas>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🚀</span>
+        <div>
+          <b>宇宙小旅行</b>
+          <small>3D 太陽系探索教育遊戲</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="view-toggle" class="small-btn view-toggle hidden" type="button" aria-pressed="false" aria-label="切換第一人稱／第三人稱視角" title="切換視角（V）"><span aria-hidden="true">◉</span><span id="view-toggle-label">第三人稱</span></button>
+        <button id="settings-toggle" class="small-btn settings-toggle" type="button" aria-controls="settings-menu" aria-expanded="false" title="音量、操作說明與暫停"><span aria-hidden="true">⚙</span> 設定 <span class="settings-chevron" aria-hidden="true">⌄</span></button>
+        <section id="settings-menu" class="settings-menu hidden" aria-label="遊戲設定">
+          <div class="settings-head"><b>遊戲設定</b><button id="settings-close" class="small-btn settings-close" aria-label="關閉設定">✕</button></div>
+          <div class="settings-audio">
+            <div class="settings-audio-row">
+              <button id="music-btn" class="small-btn" title="背景音樂開關" aria-pressed="true">🎵 音樂</button>
+              <label for="music-volume" class="volume-label"><input id="music-volume" type="range" min="0" max="100" value="36" aria-label="背景音樂音量"><output id="music-volume-value">36%</output></label>
+            </div>
+            <div class="settings-audio-row">
+              <button id="sound-btn" class="small-btn" title="音效開關" aria-pressed="true">🔊 音效</button>
+              <label for="volume-control" class="volume-label"><input id="volume-control" type="range" min="0" max="100" value="55" aria-label="音效音量"><output id="volume-value">55%</output></label>
+            </div>
+          </div>
+          <label class="quality-setting" for="quality-select">畫質設定<select id="quality-select" aria-label="畫質設定"><option value="low">低・流暢優先</option><option value="medium" selected>中・均衡</option><option value="high">高・細節優先</option></select></label>
+          <div class="settings-actions">
+            <button id="help-btn" class="secondary-btn settings-action">操作說明 <span aria-hidden="true">›</span></button>
+            <button id="pause-btn" class="secondary-btn settings-action" disabled title="暫停／Esc">暫停遊戲 <kbd>Esc</kbd></button>
+          </div>
+        </section>
+      </div>
+    </header>
+
+    <!-- 星際導航預設收合，點擊側邊標籤展開。 -->
+    <button id="nav-toggle" class="nav-toggle hidden" type="button" aria-expanded="false" aria-controls="flight-panel" title="展開星際導航">
+      <span id="nav-toggle-icon" class="nav-toggle-icon" aria-hidden="true">☰</span><span class="nav-toggle-label">星際導航</span>
+    </button>
+    <!-- 太空飛行導航面板 -->
+    <section id="flight-panel" class="panel flight-panel hidden">
+      <div class="panel-heading">
+        <span>🧭 星際導航</span>
+        <span class="tiny" id="navigation-progress">0 / 8 已完成</span>
+      </div>
+      <div id="final-title" class="final-title hidden" aria-live="polite"></div>
+      <div id="destination-list" class="destination-list"></div>
+      <div class="flight-stats">
+        <div><small>目前目的地</small><b id="target-name">尚未選擇</b></div>
+        <div><small>任務狀態</small><b id="flight-status">請選擇星球</b></div>
+      </div>
+      <button id="land-btn" class="primary-btn" disabled>🚀 開始自動航行</button>
+      <p id="arrival-note" class="arrival-note hidden">已抵達目的地，收合導航後可使用右側介紹卡的登陸／停靠按鈕。</p>
+    </section>
+
+    <!-- 右側面板採同一個垂直排列容器，避免雷達與星球卡重疊。 -->
+    <aside id="right-hud" class="right-hud hidden" aria-label="太空雷達與附近星球">
+    <section id="radar-panel" class="radar-panel hidden" aria-label="太陽系小地圖">
+      <div class="radar-heading"><b>星際雷達</b><button id="radar-toggle" class="small-btn" aria-expanded="true">收合</button></div>
+      <div id="radar-content">
+        <canvas id="radar-map" width="300" height="300" aria-label="飛船與行星位置"></canvas>
+        <div class="radar-legend"><span>▲ 火箭</span><span>━━ 航線</span><span>✓ 已完成</span></div>
+        <div class="radar-data"><b id="radar-heading-value">000°</b><span>航向</span><b id="radar-distance">—</b><span>距目的地</span></div>
+        <small>遊戲示意距離・非真實比例</small>
+      </div>
+    </section>
+
+    <!-- 接近星球時的介紹介面 -->
+    <section id="planet-approach-card" class="panel approach-panel hidden">
+      <div class="approach-header">
+        <div class="approach-icon" id="approach-emoji">🌍</div>
+        <div>
+          <small class="eyebrow">已進入星球附近</small>
+          <h2 id="approach-name">地球</h2>
+        </div>
+      </div>
+      <p id="approach-intro" class="approach-intro"></p>
+      <div class="approach-meta" id="approach-meta"></div>
+      <button id="approach-land-btn" class="primary-btn">🛬 登陸星球</button>
+    </section>
+
+    <button id="sun-info-btn" class="sun-near-btn hidden" title="認識太陽：恆星無法登陸">
+      <span class="sun-near-icon" aria-hidden="true">☀️</span><span><b>太陽知識</b><small>已接近太陽・恆星</small></span><span aria-hidden="true">›</span>
+    </button>
+    </aside>
+    <!-- 星球地表探索面板 -->
+    <section id="explore-panel" class="panel explore-panel hidden">
+      <div class="planet-title">
+        <div><small>目前探索地點</small><h2 id="current-planet">火星</h2></div>
+        <div class="planet-emoji" id="planet-emoji">🔴</div>
+      </div>
+      <div id="surface-profile" class="surface-profile"></div>
+      <div class="progress-line"><span id="knowledge-progress"></span></div>
+      <div class="progress-caption"><span>知識探索</span><b id="progress-text">0 / 3</b></div>
+      <div class="task-note" id="task-note">尋找 3 個發光的知識標記！</div>
+      <button id="quiz-start-btn" class="primary-btn" disabled>完成探索後開始測驗</button>
+      <button id="return-btn" class="secondary-btn" disabled>🚀 返回太空</button>
+      <p class="hint keyboard-hint">W/S 前進後退・A/D 左右轉向・Space 跳躍・E 互動・V 切換視角・第三人稱按住左鍵拖曳</p>
+      <p class="hint touch-hint">用搖桿移動、靠近知識站按「閱讀」。</p>
+    </section>
+
+    <div id="cockpit" class="cockpit hidden" aria-hidden="true">
+      <div class="cockpit-frame"></div><div class="cockpit-strut port"></div><div class="cockpit-strut starboard"></div><div class="cockpit-ceiling"></div>
+      <div class="cockpit-target"><small>飛行目的地</small><b id="cockpit-target">自由航行</b></div>
+      <div class="reticle"><i></i></div>
+      <div class="cockpit-compass"><span>航向</span><b id="cockpit-heading">000°</b></div>
+      <div class="cockpit-dash"><div><small>飛行速度</small><b id="cockpit-speed">0.0</b><small>遊戲單位／秒</small></div>
+      <div class="dash-center"><div class="thrust-bars" id="thrust-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="cockpit-engine">待機</b><span>第一人稱固定 · 按視角切換</span></div>
+      <div><small>距離目的地</small><b id="cockpit-distance">—</b><small>遊戲單位</small></div></div>
+    </div>
+    <div id="ground-first-hud" class="ground-first-hud hidden" aria-hidden="true"><div class="helmet-visor"></div><div class="ground-reticle"></div><span>第一人稱固定 · 按視角切換</span></div>
+    <section id="landing-status" class="landing-status hidden" role="status"><b id="landing-label">自動航行</b><div class="progress-line"><span id="landing-bar"></span></div></section>
+    <div id="scene-transition" aria-hidden="true"></div>
+    <section id="interaction-tip" class="interaction-tip hidden">按下 <b>E</b> 與探索點互動</section>
+    <section id="center-message" class="center-message hidden"></section>
+
+    <section id="touch-controls" class="touch-controls hidden" aria-label="手機與平板觸控操作">
+      <div class="joystick-wrap">
+        <div id="touch-joystick" class="touch-joystick" role="group" aria-label="移動搖桿：上前進、下後退、左轉向、右轉向">
+          <span class="joystick-arrow up" aria-hidden="true">▲</span><span class="joystick-arrow down" aria-hidden="true">▼</span>
+          <span class="joystick-arrow left" aria-hidden="true">◀</span><span class="joystick-arrow right" aria-hidden="true">▶</span>
+          <div id="touch-knob" class="touch-knob" aria-hidden="true"></div>
+        </div>
+        <span class="touch-label">移動・轉向</span>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-boost" class="touch-action boost-action hidden" type="button" aria-pressed="false"><span aria-hidden="true">⇧</span>加速</button>
+        <button id="touch-read" class="touch-action read-action hidden" type="button" disabled><span aria-hidden="true">✦</span>閱讀</button>
+        <button id="touch-jump" class="touch-action jump-action hidden" type="button"><span aria-hidden="true">↑</span>跳躍</button>
+      </div>
+    </section>
+
+    <div id="modal-layer" class="modal-layer hidden">
+      <article id="modal-card" class="modal-card"></article>
+    </div>
+
+    <section id="handbook" class="panel handbook hidden">
+      <div class="panel-heading"><span>📘 太空探險手冊</span><button id="close-handbook" class="x-btn">✕</button></div>
+      <div id="handbook-content"></div>
+    </section>
+
+    <section id="help-modal" class="modal-layer hidden">
+      <article class="modal-card help-card">
+        <button class="x-btn close-help">✕</button>
+        <div class="eyebrow">HOW TO PLAY</div>
+        <h2>太空探險操作指南</h2>
+        <div class="help-grid keyboard-hint">
+          <div>
+            <b>🚀 火箭飛行</b>
+            <p>W / S：前進、後退<br>A / D：左轉、右轉<br>Shift：加速飛行<br>V：切換第一／第三人稱視角<br>第三人稱：按住滑鼠左鍵拖曳觀察<br>第一人稱：朝向固定，A/D 轉動火箭</p>
+          </div>
+          <div>
+            <b>🧑‍🚀 星球探索</b>
+            <p>W / S：前進、後退<br>A / D：左轉、右轉<br>Space：跳躍<br>E：與知識探索點互動<br>V：切換第一／第三人稱<br>第三人稱：按住滑鼠左鍵拖曳觀察<br>第一人稱：A/D 轉動角色</p>
+          </div>
+        </div>
+        <div class="touch-hint mobile-help">
+          <p><b>左下搖桿</b>：向上前進、向下後退、向左／右旋轉。鬆手停止。</p>
+          <p><b>右側按鈕</b>：飛行時按住加速；登陸後可跳躍，靠近知識站就能按「閱讀」。</p>
+          <p><b>右上視角按鈕</b>：切換第一／第三人稱。第三人稱在空白畫面滑動可調整鏡頭，第一人稱固定看向前方。</p>
+        </div>
+        <p class="muted">任務流程：展開左側星際導航，選擇目標行星 → 自動或手動飛抵星球附近 → 閱讀星球介紹並按下「登陸星球」→ 收集 3 個知識點並通過 3 題問答 → 返回太空探索下一個行星！</p>
+        <button class="primary-btn close-help">知道了，出發吧！</button>
+      </article>
+    </section>
+
+    <section id="pause-modal" class="modal-layer hidden" aria-label="暫停選單">
+      <article class="modal-card pause-card">
+        <div class="eyebrow">飛行任務暫停</div><h2 id="pause-heading">遊戲已暫停</h2>
+        <p id="pause-summary"></p>
+        <button id="resume-btn" class="primary-btn">繼續任務</button>
+        <button id="pause-help" class="secondary-btn">操作教學</button>
+        <button id="reset-request" class="secondary-btn reset-btn">重新開始整個探索</button>
+        <section id="reset-confirmation" class="hidden">
+          <p class="feedback bad">確定要清除目前的探索進度、答題紀錄與稱號嗎？此操作無法復原；音量設定不受影響。</p>
+          <button id="reset-confirm" class="primary-btn">確認清除並重新開始</button>
+          <button id="reset-cancel" class="secondary-btn">取消</button>
+        </section>
+      </article>
+    </section>
+    <footer class="bottom-hud">
+      <button id="handbook-btn" class="hud-btn">📘 探險手冊</button>
+      <span id="bottom-tip">準備好展開太空旅行了嗎？</span>
+      <span id="time-counter" class="time-counter hidden">0 分 0 秒</span>
+      <span class="hud-counter" id="planet-counter">探索進度 0 / 8</span>
+    </footer>
+  </div>
+  <script type="module" src="./src/main.js?v=12"></script>
+</body>
+</html>
